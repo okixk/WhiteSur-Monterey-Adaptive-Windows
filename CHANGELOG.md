@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.23-33 (v0.2.0-beta.8 — desktop installers and Firefox fixes)
+
+- Add a Linux and macOS installer for Full and Lite alongside the Windows installers.
+- Keep Lite search-engine choices clickable and keep playing tabs' favicon and audio button separate.
+- Restore the screenshot chooser icon and native Download button styling in both editions.
+- Keep Full's address editor focused when Firefox would automatically open Downloads.
+
 ## 2026.11.18-32 (v0.2.0-beta.7 — Lite tab closing motion)
 
 - Center Lite's remaining tab as the closing tab shrinks, keeping both

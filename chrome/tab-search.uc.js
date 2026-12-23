@@ -12,6 +12,7 @@
   const tabs = gBrowser.tabContainer;
   const container = document.getElementById('urlbar-container');
   const strip = document.getElementById('TabsToolbar');
+  const windowsLayout = Services.appinfo.OS === 'WINNT';
   if (!container || !strip || root.hasAttribute('taskbartab') || tabs.verticalMode ||
       Services.prefs.getBoolPref('sidebar.verticalTabs', false) ||
       !tabs.arrowScrollbox?.scrollbox || !gURLBar.inputField || !gURLBar.view ||
@@ -38,6 +39,19 @@
   };
   const on = (target, name, callback, capture = false) =>
     target.addEventListener(name, callback, { ...listeners, capture });
+
+  const downloadsPanel = window.DownloadsPanel;
+  const nativeShowDownloads = downloadsPanel?.showPanel;
+  function showDownloads(openedManually, ...args) {
+    // An automatic panel takes focus away from the native URL bar.
+    // Keep Firefox's toolbar notification and allow explicit panel requests.
+    if (!openedManually && editingTab && container.contains(document.activeElement) &&
+        !downloadsPanel.isPanelShowing && window.DownloadsIndicatorView?.showEventNotification) {
+      window.DownloadsIndicatorView.showEventNotification('finish');
+      return;
+    }
+    return nativeShowDownloads.call(this, openedManually, ...args);
+  }
 
   const input = gURLBar.inputField;
   const inputBox = input.closest('.urlbar-input-box');
@@ -200,7 +214,7 @@
       editingTab = null;
       root.removeAttribute('tabsearch-editing');
     }
-    const space = spacer.getBoundingClientRect();
+    const space = (windowsLayout ? spacer : scrollbox.scrollbox).getBoundingClientRect();
     set('strip-left', space.left + 4);
     set('strip-right', Math.max(0, window.innerWidth - space.right + 4));
     // Reserve room for one expanded editor without changing the other tabs'
@@ -557,6 +571,7 @@
   gBrowser.removeTab = removeTabInstant;
   scrollbox.ensureElementIsVisible = ensureVisibleWithEditor;
   gURLBar.focus = focusEditor;
+  if (nativeShowDownloads) downloadsPanel.showPanel = showDownloads;
   root.setAttribute('tabsearch-ready', 'true');
   layout();
   window.TabSearch = {
@@ -574,6 +589,7 @@
       if (gBrowser.removeTab === removeTabInstant) gBrowser.removeTab = nativeRemoveTab;
       if (scrollbox.ensureElementIsVisible === ensureVisibleWithEditor) scrollbox.ensureElementIsVisible = nativeEnsureVisible;
       if (gURLBar.focus === focusEditor) gURLBar.focus = nativeFocus;
+      if (downloadsPanel?.showPanel === showDownloads) downloadsPanel.showPanel = nativeShowDownloads;
       cancelAnimationFrame(nativeScrollFrame);
       activeTab?.removeAttribute('tabsearch-active');
       activeTab = null;

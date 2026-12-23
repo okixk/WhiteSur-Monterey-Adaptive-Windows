@@ -343,7 +343,8 @@ button.close,
 			:root { --whitesur-primary-button-shade: contrast-color(AccentColorText); }
 		}
 
-		moz-button[type~="primary"] {
+		/* The screenshot preview supplies its own enabled primary palette. */
+		moz-button[type~="primary"]:not([data-l10n-id="screenshots-component-download-button-2"]) {
 			--button-background-color-primary: var(--whitesur-primary-button-background);
 			--button-background-color-primary-hover: var(--whitesur-primary-button-hover);
 			--button-background-color-primary-active: var(--whitesur-primary-button-active);
@@ -355,7 +356,8 @@ button.close,
 		}
 	}
 
-	:is(xul|button[default]:not([default="false"]), button.primary,
+	/* Firefox paints the screenshot chooser illustrations as button backgrounds. */
+	:is(xul|button[default]:not([default="false"]), button.primary:not(.screenshot-button),
 		.dialog-button-box button[default="true"], button.popup-notification-primary-button,
 		#appMenu-popup .panel-banner-item[notificationid="update-restart"],
 		#editBookmarkPanelDoneButton, #tracking-action-block):not([disabled], :disabled) {

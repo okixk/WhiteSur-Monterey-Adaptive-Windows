@@ -8,7 +8,22 @@ permissions:
   contents: write
 
 jobs:
+  unix-installers:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Validate the macOS and Linux installation paths
+        run: python tests/test_release_packages.py --tag "${{ github.ref_name }}"
+
   package:
+    needs: unix-installers
     runs-on: windows-latest
     timeout-minutes: 10
     steps:

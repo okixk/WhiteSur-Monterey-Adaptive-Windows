@@ -31,7 +31,7 @@ gh repo create WhiteSur-Monterey-Adaptive-Windows --public --source . --remote o
 
 ## Releases: Full and Lite
 
-Every release must contain both editions and their SHA-256 checksums. Update `VERSION.txt`, changelog, and `docs/releases/<tag>.md`, then commit and push the release changes. Push a version tag such as `v0.2.0-beta.5` to start `.github/workflows/release.yml`. It runs the Linux/Windows suites, builds both ZIPs with their installers, and publishes the release only after both editions are attached. Tags containing a prerelease suffix are published as prereleases.
+Every release must contain both editions and their SHA-256 checksums. Update `VERSION.txt`, changelog, and `docs/releases/<tag>.md`, then commit and push the release changes. Push a version tag such as `v0.2.0-beta.8` to start `.github/workflows/release.yml`. It checks the installers on Linux, macOS and Windows, builds both ZIPs, and publishes the release after both editions are attached. Tags containing a prerelease suffix are published as prereleases.
 
 For a local build and smoke test:
 
@@ -49,8 +49,8 @@ manifest/loader contract documented in [docs/AUTO-UPDATES.md](docs/AUTO-UPDATES.
 The GitHub asset digest must be present after upload; manifest hashes are not an
 independent publisher signature. Loader-protocol changes require manual install.
 
-Building locally does not publish anything. Commit/push/tag/release publication
-are separate explicit actions; this local edition split has not been published.
+Building locally does not publish anything. Release publication starts when the
+version tag is pushed.
 
 ## First repository release (historical)
 

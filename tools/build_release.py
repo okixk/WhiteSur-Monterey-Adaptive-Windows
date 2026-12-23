@@ -11,6 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = (
     "Install.cmd", "Install-Lite.cmd", "Uninstall.cmd", "Check-Installation.cmd",
+    "Install.sh", "install_posix.py",
     "Install-WhiteSur-Monterey-Adaptive.ps1", "Editable-Tabs-Runtime.ps1",
     "Install-Editable-Tabs-Loader.ps1", "Theme-Updater-Install.ps1", "VERSION.txt", "README.md", "README.de.md",
     "LICENSE", "COPYRIGHT", "THIRD_PARTY_NOTICES.md",
@@ -45,7 +46,15 @@ def build(tag: str, output: Path) -> list[Path]:
                     data = data.replace(b' -Launch %*', b' -Edition Lite %*')
                 if name.startswith('chrome/'):
                     payload[name] = hashlib.sha256(data).hexdigest()
-                bundle.writestr(f"{package}/{name}", data)
+                member = f"{package}/{name}"
+                if name == "Install.sh":
+                    launcher = zipfile.ZipInfo(member)
+                    launcher.create_system = 3
+                    launcher.external_attr = 0o100755 << 16
+                    launcher.compress_type = zipfile.ZIP_DEFLATED
+                    bundle.writestr(launcher, data.replace(b"\r\n", b"\n"))
+                else:
+                    bundle.writestr(member, data)
             manifest = {'schema':1, 'edition':edition, 'tag':tag,
                         'version':(ROOT/'VERSION.txt').read_text().strip(),
                         'loaderProtocol':1, 'minimumFirefoxMajor':158 if not lite else 117,
@@ -54,7 +63,8 @@ def build(tag: str, output: Path) -> list[Path]:
             bundle.writestr(f"{package}/PACKAGE-FLAVOR.txt", "Lite\n" if lite else "Full\n")
             if lite:
                 bundle.writestr(f"{package}/README-LITE.md",
-                    "# WhiteSur Lite\n\nClose Firefox, extract this archive, and run Install.cmd.\n"
+                    "# WhiteSur Lite\n\nClose Firefox and extract this archive.\n"
+                    "Run Install.cmd on Windows or use Install.sh on Linux and macOS (see README.md).\n"
                     "Installs the Lite CSS theme. Click the selected title in inline layout or use Ctrl+L to edit; no hover editing.\n"
                     "No editable-tab script, AutoConfig loader, Firefox copy, or extra shortcut is installed.\n"
                     "Firefox installation files are left untouched. User.js enables custom stylesheets and disables editable tabs.\n"

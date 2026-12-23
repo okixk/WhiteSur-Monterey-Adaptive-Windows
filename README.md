@@ -165,3 +165,35 @@ The AGPL choice applies to this combined adapted distribution and to original co
 ## Trademark note
 
 Firefox and the Firefox logo are trademarks of the Mozilla Foundation. macOS, Monterey, and Safari are trademarks of Apple Inc. WhiteSur is used descriptively to identify the upstream visual project and style inspiration.
+## Installing on macOS or Linux
+
+Download the Full or Lite ZIP from Releases and extract it. Find the profile's
+**Root Directory** in Firefox's `about:profiles`, then quit Firefox. With Python
+3.9 or later available, run the command for your edition from the extracted folder.
+
+```sh
+# Lite on either platform
+sh Install.sh --profile "/path/to/profile"
+
+# Full on macOS
+sh Install.sh --profile "/path/to/profile" --firefox "/path/to/Firefox.app"
+
+# Full on Linux
+sh Install.sh --profile "/path/to/profile" --firefox "/path/to/firefox-directory"
+```
+
+The ZIP selects its own edition. From a source checkout, pass `--edition Full`
+to select Full. Full requires Firefox 158 or later and a writable installation
+with an available AutoConfig slot. Use a dedicated Firefox copy if your primary
+installation is managed or read-only. Lite only needs a writable profile and
+works with profiles stored by Snap or Flatpak. Linux and macOS keep separate
+native toolbar rows. Full adds click-to-edit in the tab strip.
+
+The installer prints the backup path if it moved an existing `chrome` folder
+or saved an existing `user.js`. To revert, quit Firefox, move the installed
+`chrome` folder and `user.js` out of the way, then restore the originals present
+in the backup. Full's AutoConfig files can stay in place if another Full
+profile uses that installation. For a dedicated Full copy, remove
+`whitesur.cfg` and `defaults/pref/whitesur-autoconfig.js` from the Firefox
+installation directory on Linux or from `Firefox.app/Contents/Resources` on
+macOS.

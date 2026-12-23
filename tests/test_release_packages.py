@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -58,11 +59,16 @@ def run(tag, firefox=None, driver=None):
                 names = bundle.namelist()
                 root = names[0].split("/")[0]
                 check(all(n.startswith(root + "/") and ".." not in Path(n).parts for n in names), "archive has one safe extraction root")
+                launcher = f"{root}/Install.sh"
+                check(b"\r" not in bundle.read(launcher)
+                      and bundle.getinfo(launcher).external_attr >> 16 & 0o111 == 0o111,
+                      "POSIX launcher has LF line endings and executable permissions")
                 bundle.extractall(workspace / "extracted")
             package = workspace / "extracted" / root
             packages[lite] = package
             check(hashlib.sha256(archive.read_bytes()).hexdigest() in checksums, "archive checksum matches SHA256SUMS.txt")
             check((package / "Install.cmd").is_file() and (package / "Uninstall.cmd").is_file(), "archive includes install and uninstall launchers")
+            check(all((package / name).is_file() for name in ("Install.sh", "install_posix.py")), "archive includes the macOS/Linux installer")
             check(all((package / 'licenses' / name).is_file() for name in (
                 'WhiteSur-firefox-theme-LICENSE.txt', 'WhiteSurFirefoxThemeMacOS-LICENSE.txt',
                 'firefox-gnome-theme-UNLICENSE.txt')), 'archive preserves all upstream licence texts')
@@ -81,6 +87,50 @@ def run(tag, firefox=None, driver=None):
             if lite:
                 check("-Edition Lite %*" in (package / "Install.cmd").read_text(), "Lite Install.cmd selects CSS-only mode")
                 check(not (package / "chrome/tab-search.css").exists(), "Lite excludes editable-tab styling")
+
+        for platform in ("linux", "darwin"):
+            firefox_home = workspace / ("Firefox.app" if platform == "darwin" else "firefox-linux")
+            resources = firefox_home / "Contents/Resources" if platform == "darwin" else firefox_home
+            binary = firefox_home / "Contents/MacOS/firefox" if platform == "darwin" else firefox_home / "firefox"
+            (resources / "defaults/pref").mkdir(parents=True)
+            binary.parent.mkdir(parents=True, exist_ok=True)
+            binary.touch()
+            (resources / "application.ini").write_text("[App]\nVersion=162.0\n")
+            profile = workspace / f"{platform} profile"
+            (profile / "chrome").mkdir(parents=True)
+            (profile / "prefs.js").touch()
+            (profile / "user.js").write_text('user_pref("my.preference", true);\n')
+            (profile / "chrome/customChrome.css").write_text("/* keep */")
+            full_install = runpy.run_path(str(packages[False] / "install_posix.py"))["install"]
+            foreign_pref = resources / "defaults/pref/company.js"
+            foreign_pref.write_text('pref("general.config.filename", "company.cfg");\n')
+            before = tree_hash(profile)
+            try:
+                full_install(profile, "Full", firefox_home, platform)
+            except ValueError as error:
+                check("AutoConfig" in str(error) and tree_hash(profile) == before, f"{platform} refuses conflicting AutoConfig before changing the profile")
+            else:
+                raise AssertionError(f"{platform} accepted conflicting AutoConfig")
+            foreign_pref.unlink()
+            for lite in (False, False, True):
+                edition = "Lite" if lite else "Full"
+                browser_before = tree_hash(resources)
+                if sys.platform == platform:
+                    args = ["sh", str(packages[lite] / "Install.sh"), "--profile", str(profile)]
+                    if not lite:
+                        args.extend(("--firefox", str(firefox_home)))
+                    subprocess.run(args, check=True)
+                else:
+                    install_posix = runpy.run_path(str(packages[lite] / "install_posix.py"))["install"]
+                    install_posix(profile, edition, firefox_home, platform)
+                check((profile / "chrome/tab-search.uc.js").exists() != lite
+                      and (resources / "whitesur.cfg").is_file(), f"{platform} installs {edition} with the expected loader and profile files")
+                if lite:
+                    check(tree_hash(resources) == browser_before, f"{platform} Lite leaves the Firefox installation untouched")
+                prefs = (profile / "user.js").read_text()
+                check(prefs.count("BEGIN WhiteSur") == 1 and "my.preference" in prefs
+                      and (profile / "chrome/customChrome.css").read_text() == "/* keep */",
+                      f"{platform} {edition} keeps existing customizations and one managed preference block")
 
         if os.name == "nt":
             existing = workspace / "fake Firefox"
